@@ -8,7 +8,7 @@ import { useAppContext } from '../../context/AppContext'
 import { toast } from 'react-hot-toast'
 
 
-const Addshows = () => {
+const AddShows = () => {
       
       const { axios, getToken, user, image_base_url } = useAppContext()
 
@@ -200,4 +200,4 @@ const Addshows = () => {
   ) : <Loading />
 }
 
-export default Addshows
+export default AddShows
