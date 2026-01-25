@@ -1,10 +1,6 @@
 import React from 'react'
 import { LayoutDashboardIcon, PlusSquareIcon, ListIcon, ListCollapseIcon } from 'lucide-react'
 import { assets } from '../../assets/assets'
-import Dashboard from '../../pages/admin/Dashboard'
-import Addshows from '../../pages/admin/Addshows'
-import ListShows from '../../pages/admin/ListShows'
-import ListBookings from '../../pages/admin/ListBookings'
 import { NavLink } from 'react-router-dom' 
 
 const AdminSidebar = () => { 
