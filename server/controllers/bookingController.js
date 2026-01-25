@@ -3,103 +3,116 @@ import Booking from '../models/Booking.js';
 import stripe from 'stripe'
 
 // Function to check availability of selected seats for a movie...
-const checkSeatsAvailability = async (showId,selectedSeats) => { 
-       try {
-          const showData = await Show.findById(showId);
+const checkSeatsAvailability = async (showId, selectedSeats) => {
+    try {
+        const showData = await Show.findById(showId);
 
-          if(!showData) return false; 
+        if (!showData) return false;
 
-          const occupiedSeats = showData.occupiedSeats;
+        const occupiedSeats = showData.occupiedSeats;
 
-          const isAnySeatTaken = selectedSeats.some(seat => occupiedSeats[seat]);
+        const isAnySeatTaken = selectedSeats.some(seat => occupiedSeats[seat]);
 
-          return !isAnySeatTaken;
-          
-       } catch (error) {
-              console.log(error);
-              return false;
-       }
+        return !isAnySeatTaken;
+
+    } catch (error) {
+        console.log(error);
+        return false;
+    }
 
 }
 
-export const createBooking = async (req,res) => {
-       try {
-          const { userId } = req.auth();
-          const { showId, selectedSeats } = req.body;
-          const { origin } = req.headers;
+export const createBooking = async (req, res) => {
+    try {
+        const { userId } = req.auth();
+        const { showId, selectedSeats } = req.body;
+        const { origin } = req.headers;
 
-          // CHECK IF THE SEAT IS AVAILABLE FOR THE SELECTED SHOW.. 
-          const isAvailable = await checkSeatsAvailability(showId,selectedSeats);
+        // CHECK IF THE SEAT IS AVAILABLE FOR THE SELECTED SHOW.. 
+        const isAvailable = await checkSeatsAvailability(showId, selectedSeats);
 
-          if(!isAvailable) { 
-              return res.json({success : false, message : "Selected Seats are not available."})
-          }
+        if (!isAvailable) {
+            return res.json({ success: false, message: "Selected Seats are not available." })
+        }
 
-          // GET THE SHOW DETAILS..
-          const showData = await Show.findById(showId).populate('movie');
+        // GET THE SHOW DETAILS..
+        const showData = await Show.findById(showId).populate('movie');
 
-          // CREATE A NEW BOOKING..
-          const booking = await Booking.create({ 
-              user : userId,
-              show : showId,
-              amount : showData.showPrice * selectedSeats.length,
-              bookedSeats : selectedSeats
-          })
+        // CREATE A NEW BOOKING..
+        const booking = await Booking.create({
+            user: userId,
+            show: showId,
+            amount: showData.showPrice * selectedSeats.length,
+            bookedSeats: selectedSeats
+        })
 
-          selectedSeats.forEach((seat) => { 
-              showData.occupiedSeats[seat] = userId;
-          })
-           
-          showData.markModified('occupiedSeats')
-          await showData.save(); 
+        selectedSeats.forEach((seat) => {
+            showData.occupiedSeats[seat] = userId;
+        })
 
-          // Stripe Gateway Initialize 
-          const stripeInstance = new stripe(process.env.STRIPE_SECRET_KEY)
+        showData.markModified('occupiedSeats')
+        await showData.save();
 
-          // CREATING LINE ITEMS FOR STRIPE
-          const line_items = [{ 
-              price_data : { 
-                  currency : 'usd',
-                  product_data : { name : showData.movie.title },
-                  unit_amount : Math.floor(booking.amount) * 100,
-               },
-               quantity : 1
-          }]
+        // Stripe Gateway Initialize 
+        const stripeInstance = new stripe(process.env.STRIPE_SECRET_KEY)
 
-          const session = await stripeInstance.checkout.sessions.create({ 
-              success_url : `${origin}/loading/my-bookings`,
-              cancel_url : `${origin}/my-bookings`,
-              line_items : line_items,
-              mode : 'payment',
-              metadata : { 
-                  bookingId : booking._id.toString()
-              },
-              expires_at : Math.floor(Date.now()/1000) + 30 * 60,  // EXPIRES IN 30MIN.. => IT TAKES AS SECONDS
-          })
+        // CREATING LINE ITEMS FOR STRIPE
+        const line_items = [{
+            price_data: {
+                currency: 'usd',
+                product_data: { name: showData.movie.title },
+                unit_amount: Math.floor(booking.amount) * 100,
+            },
+            quantity: 1
+        }]
 
-          booking.paymentLink = session.url
-          await booking.save()
+        const session = await stripeInstance.checkout.sessions.create({
+            success_url: `${origin}/loading/my-bookings`,
+            cancel_url: `${origin}/my-bookings`,
+            line_items: line_items,
+            mode: 'payment',
+            metadata: {
+                bookingId: booking._id.toString()
+            },
+            payment_intent_data: {
+                metadata: {
+                    bookingId: booking._id.toString()
+                }
+            },
+            expires_at: Math.floor(Date.now() / 1000) + 30 * 60,  // EXPIRES IN 30MIN.. => IT TAKES AS SECONDS
+        })
 
-          res.json({success: true,url : session.url })
+        booking.paymentLink = session.url
+        await booking.save();
 
-       } catch (error) {
-            console.log(error);
-            res.json({success : false,message : error.message})
-       }
+        // RUN THE INNGEST FUN AFTER 10 MIN..
+        await inngest.send({ 
+            name: "app/checkpayment",
+            data: { 
+                bookingId: booking._id.toString()
+            }
+        })
+
+        res.json({ success: true, url: session.url })
+
+    } catch (error) {
+        console.log(error);
+        res.json({ success: false, message: error.message })
+    }
 }
 
-export const getOccupiedSeats = async (req,res) => { 
-      try {
+export const getOccupiedSeats = async (req, res) => {
+    try {
 
-        const { showId } = req.params; 
+        const { showId } = req.params;
         const showData = await Show.findById(showId)
 
         const occupiedSeats = Object.keys(showData.occupiedSeats)
 
-        res.json({success : true, occupiedSeats});
-        
-      } catch (error) {
-            console.log(error);
-            res.json({success : false,message : error.message})
-      }
+        res.json({ success: true, occupiedSeats });
+
+    } catch (error) {
+        console.log(error);
+        res.json({ success: false, message: error.message })
+    }
 }
