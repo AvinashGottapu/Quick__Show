@@ -1,6 +1,7 @@
 import axios from "axios"
 import Movie from '../models/Movie.js'
 import Show from "../models/Show.js";
+import { inngest } from "../inngest/index.js";
 
 
 // API TO GET NOW PLAYING MOVIES FROM TMDB API
@@ -79,7 +80,13 @@ export const addShow = async (req,res) => {
 
           if(showsToCreate.length > 0) { 
               await Show.insertMany(showsToCreate);
-          }
+          } 
+
+          // TRIGGER INNGEST EVENT..
+          await inngest.send({ 
+            name: "app/show.added",
+            data: { movieTitle: movie.title }
+          })
          
           res.json({success : true, message : "Show Added successfully."})
          
