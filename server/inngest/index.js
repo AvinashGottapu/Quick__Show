@@ -57,13 +57,15 @@ const releaseSeatsAndDeleteBooking = inngest.createFunction(
      { id: 'release-seats-delete-booking' },
      { event: 'app/checkpayment' },
      async ({ event, step }) => { 
-           const tenMinLater = new Date(new Date() + 10 * 60 * 1000); 
+           const tenMinLater = new Date(Date.now() + 10 * 60 * 1000);
            
            await step.sleepUntil('wait-for-10-minutes',tenMinLater);
 
            await step.run('check-payment-status', async () => { 
                  const bookingId = event.data.bookingId; 
+                 
                  const booking = await Booking.findById(bookingId); 
+                  if (!booking) return;
 
                  // If payment is not made.. then release the seats...
 
