@@ -5,7 +5,7 @@ import Movie from "../models/Movie.js";
 
 // API CONTROLLER TO GET USER BOOKINGS..
 export const getUserBookings = async (req,res) => { 
-       try {
+       try { 
            const user = req.auth().userId;
            const bookings = await Booking.find({user}).populate({path : "show" , populate : {path : "movie"}}).sort({createdAt : -1});
 
