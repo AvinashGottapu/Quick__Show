@@ -13,7 +13,9 @@ export const AppProvider =  ({children}) => {
 
     const [isAdmin, setIsAdmin] = useState(false)
     const [shows,setShows] = useState([])
-    const [favoriteMovies,setFavoriteMovies] = useState([])
+    const [favoriteMovies,setFavoriteMovies] = useState([]) 
+    const [selectedGenre, setSelectedGenre] = useState('');
+    const [language, setLanguage] = useState('');
 
     const image_base_url = import.meta.env.VITE_TMDB_IMAGE_BASE_URL; 
 
@@ -91,7 +93,8 @@ export const AppProvider =  ({children}) => {
         fetchIsAdmin,
         user, getToken, navigate, isAdmin, shows, 
         favoriteMovies, fetchFavoriteMovies,
-        image_base_url
+        image_base_url, language, setLanguage,
+        selectedGenre, setSelectedGenre
      }; 
     return (
         <AppContext.Provider value={value}> 

@@ -25,7 +25,7 @@ const HeroSection = () => {
             </div>
 
          </div> 
-         <p className='max-w-md text-gray-300'> In a post-apocalyptic world where cities ride on wheels ans consume each other to survive, two people meet in LOndon and try to stop a conspiracy. </p> 
+         <p className='max-w-md text-gray-300'> In a post-apocalyptic world where cities ride on wheels ans consume each other to survive, two people meet in London and try to stop a conspiracy. </p> 
 
          <button onClick={() => navigate('/movies')} className='flex items-center gap-1 px-6 py-3 text-sm bg-primary hover:bg-primary-dull transition rounded-full font-medium cursor-pointer'> 
             Explore Movies 

@@ -9,6 +9,7 @@ import bookingRouter from './routes/bookingRoutes.js';
 import  ShowRourter from './routes/showRoutes.js' 
 import adminRouter from './routes/adminRoutes.js';
 import userRouter from './routes/userRoutes.js';
+import theaterRouter from './routes/theaterRoutes.js';
 import { stripeWebhooks } from './controllers/stripeWebhooks.js';
 
 
@@ -34,6 +35,7 @@ app.use('/api/show',ShowRourter)
 app.use('/api/booking',bookingRouter)
 app.use('/api/admin',adminRouter)
 app.use('/api/user',userRouter)
+app.use('/api/theater',theaterRouter)
 
 
 

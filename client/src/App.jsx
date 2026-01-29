@@ -7,7 +7,7 @@ import SeatLayout from './pages/SeatLayout'
 import Favorite from './pages/Favorite'
 import Footer from './components/Footer'
 import MyBookings from './pages/MyBookings'
-import { Routes,Route, useLocation } from 'react-router-dom'
+import { Routes, Route, useLocation } from 'react-router-dom'
 import { Toaster } from 'react-hot-toast'
 import Layout from './pages/admin/Layout'
 import Dashboard from './pages/admin/Dashboard'
@@ -18,39 +18,47 @@ import { useAppContext } from './context/AppContext'
 import { SignIn } from '@clerk/clerk-react'
 import Loading from './components/Loading'
 
+import Theaters from './pages/Theaters'
+import Releases from './pages/Releases'
+import ReleaseDetails from './pages/ReleaseDetails'
 
-const App = () => { 
-    
-      const isAdminRoute = useLocation().pathname.startsWith('/admin');
+// ... existing imports
 
-      const { user } = useAppContext()
+const App = () => {
+
+  const isAdminRoute = useLocation().pathname.startsWith('/admin');
+
+  const { user } = useAppContext()
 
   return (
-    <> 
-     <Toaster />
-    {  !isAdminRoute && <Navbar/>   }
-    <Routes>  
-      <Route path='/' element ={<Home/>} />
-      <Route path='/movies' element ={<Movies/>} />
-      <Route path='/my-bookings' element ={<MyBookings/>} />
-      <Route path='/loading/:nextUrl' element ={ <Loading /> } />
-      <Route path='/movies/:id' element ={<MovieDetails/>} />
-      <Route path='/movies/:id/:date' element ={<SeatLayout/>} />
-      <Route path='/favorite' element ={<Favorite/>} />
-      <Route path='/admin/*' element ={ user ? <Layout /> : (
-           <div className='min-h-screen flex justify-center items-center'> 
-            <SignIn fallbackRedirectUrl={'/admin'} /> 
-           </div>
-      )}>  
-        {/* Admin nested routes can be defined here */}
-        <Route index element={ <Dashboard /> } />
-        <Route path='add-shows' element={ <Addshows/> } />
-        <Route path='list-shows' element={ <ListShows/> } />
-        <Route path='list-bookings' element={ <ListBookings/> } />
-      </Route>
+    <>
+      <Toaster />
+      {!isAdminRoute && <Navbar />}
+      <Routes>
+        <Route path='/' element={<Home />} />
+        <Route path='/movies' element={<Movies />} />
+        <Route path='/releases' element={<Releases />} />
+        <Route path='/releases/:id' element={<ReleaseDetails />} />
+        <Route path='/theaters' element={<Theaters />} />
+        <Route path='/my-bookings' element={<MyBookings />} />
+        <Route path='/loading/:nextUrl' element={<Loading />} />
+        <Route path='/movies/:id' element={<MovieDetails />} />
+        <Route path='/movies/:id/:date' element={<SeatLayout />} />
+        <Route path='/favorite' element={<Favorite />} />
+        <Route path='/admin/*' element={user ? <Layout /> : (
+          <div className='min-h-screen flex justify-center items-center'>
+            <SignIn fallbackRedirectUrl={'/admin'} />
+          </div>
+        )}>
+          {/* Admin nested routes can be defined here */}
+          <Route index element={<Dashboard />} />
+          <Route path='add-shows' element={<Addshows />} />
+          <Route path='list-shows' element={<ListShows />} />
+          <Route path='list-bookings' element={<ListBookings />} />
+        </Route>
 
-    </Routes> 
-      {  !isAdminRoute && <Footer/>   }
+      </Routes>
+      {!isAdminRoute && <Footer />}
     </>
   )
 }

@@ -87,9 +87,9 @@ export const createBooking = async (req, res) => {
         await booking.save();
 
         // RUN THE INNGEST FUN AFTER 10 MIN..
-        await inngest.send({ 
+        await inngest.send({
             name: "app/checkpayment",
-            data: { 
+            data: {
                 bookingId: booking._id.toString()
             }
         })
@@ -111,6 +111,48 @@ export const getOccupiedSeats = async (req, res) => {
         const occupiedSeats = Object.keys(showData.occupiedSeats)
 
         res.json({ success: true, occupiedSeats });
+
+    } catch (error) {
+        console.log(error);
+        res.json({ success: false, message: error.message })
+    }
+}
+
+export const cancelBooking = async (req, res) => {
+    try {
+        const { bookingId } = req.body;
+        const { userId } = req.auth();
+
+        const booking = await Booking.findById(bookingId);
+
+        if (!booking) {
+            return res.json({ success: false, message: "Booking not found" })
+        }
+
+        if (booking.user !== userId) {
+            return res.json({ success: false, message: "Unauthorized" })
+        }
+
+        // Check if booking is within 10 minutes
+        if (Date.now() - new Date(booking.createdAt).getTime() > 10 * 60 * 1000) {
+            return res.json({ success: false, message: "Cancellation period has expired" });
+        }
+
+        const showData = await Show.findById(booking.show);
+
+        // Remove occupied seats
+        booking.bookedSeats.forEach((seat) => {
+            if (showData.occupiedSeats[seat] === userId) {
+                delete showData.occupiedSeats[seat];
+            }
+        });
+
+        showData.markModified('occupiedSeats');
+        await showData.save();
+
+        await Booking.findByIdAndDelete(bookingId);
+
+        res.json({ success: true, message: "Booking cancelled successfully" });
 
     } catch (error) {
         console.log(error);
