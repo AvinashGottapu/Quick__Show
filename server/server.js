@@ -16,7 +16,8 @@ import { stripeWebhooks } from './controllers/stripeWebhooks.js';
 const app = express(); 
 const port = 3000; 
 
-await connectDB()
+await connectDB();
+
 
 // STRIPE WEBHOOKS ROUTE..
 app.use('/api/stripe',express.raw({type : 'application/json'}),stripeWebhooks) 
@@ -26,6 +27,7 @@ app.use('/api/stripe',express.raw({type : 'application/json'}),stripeWebhooks)
 //MIDDLEWARE...
 app.use(express.json()); 
 app.use(cors());
+app.use('/api/theater',theaterRouter)
 app.use(clerkMiddleware())
 
 //API ROUTES
@@ -35,7 +37,7 @@ app.use('/api/show',ShowRourter)
 app.use('/api/booking',bookingRouter)
 app.use('/api/admin',adminRouter)
 app.use('/api/user',userRouter)
-app.use('/api/theater',theaterRouter)
+
 
 
 

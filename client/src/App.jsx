@@ -21,8 +21,7 @@ import Loading from './components/Loading'
 import Theaters from './pages/Theaters'
 import Releases from './pages/Releases'
 import ReleaseDetails from './pages/ReleaseDetails'
-
-// ... existing imports
+import TheaterShows from './pages/TheaterShows'
 
 const App = () => {
 
@@ -45,6 +44,7 @@ const App = () => {
         <Route path='/movies/:id' element={<MovieDetails />} />
         <Route path='/movies/:id/:date' element={<SeatLayout />} />
         <Route path='/favorite' element={<Favorite />} />
+        <Route path='/theater-shows/:city' element={<TheaterShows />} />
         <Route path='/admin/*' element={user ? <Layout /> : (
           <div className='min-h-screen flex justify-center items-center'>
             <SignIn fallbackRedirectUrl={'/admin'} />

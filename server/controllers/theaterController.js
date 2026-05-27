@@ -1,76 +1,100 @@
-import axios from 'axios';
+import axios from "axios";
 
 export const theatersNearby = async (req, res) => {
   try {
     const { lat, lon, city } = req.query;
 
     if ((!lat || !lon) && !city) {
-      return res.status(400).json({ error: 'Location (lat/lon) or City is required' });
+      return res.status(400).json({ error: "Location (lat/lon) or city is required" });
     }
 
-    const clientId = process.env.FOURSQUARE_CLIENT_ID;
-    const clientSecret = process.env.FOURSQUARE_CLIENT_SECRET;
+    let finalLat = lat;
+    let finalLon = lon;
 
-    if (!clientId || !clientSecret) {
-      return res.status(500).json({ error: 'Server configuration error: Missing Foursquare Credentials' });
-    }
-
-    // Foursquare API v2
-    const currentDate = new Date().toISOString().slice(0, 10).replace(/-/g, '');
-    const limit = 20;
-
-    const params = {
-      client_id: clientId,
-      client_secret: clientSecret,
-      query: 'movie theater',
-      limit: limit,
-      v: currentDate,
-      venuePhotos: 1
-    };
-
+    // Geocode city if needed
     if (city) {
-      params.near = city;
-    } else {
-      params.ll = `${lat},${lon}`;
-    }
+      const geoRes = await axios.get("https://nominatim.openstreetmap.org/search", {
+        params: { q: city, format: "json", limit: 1 },
+        headers: { "User-Agent": "quickshow-app" },
+      });
 
-    const response = await axios.get('https://api.foursquare.com/v2/venues/explore', { params });
-
-    const items = response.data.response.groups[0].items;
-
-    const theaters = items.map(item => {
-      const venue = item.venue;
-      let imageUrl = null;
-
-      // Construct image URL if available
-      if (venue.photos && venue.photos.groups.length > 0 && venue.photos.groups[0].items.length > 0) {
-        const photo = venue.photos.groups[0].items[0];
-        // Foursquare photo URL format: prefix + size + suffix
-        imageUrl = `${photo.prefix}original${photo.suffix}`;
+      if (!geoRes.data.length) {
+        return res.status(404).json({ error: "City not found" });
       }
 
+      finalLat = geoRes.data[0].lat;
+      finalLon = geoRes.data[0].lon;
+      console.log(`Geocoded city "${city}" to lat: ${finalLat}, lon: ${finalLon}`);
+    }
+
+    // Use Nominatim to search cinemas (works on your network)
+  const fLat = parseFloat(finalLat);
+const fLon = parseFloat(finalLon);
+
+const nominatimRes = await axios.get(
+  "https://nominatim.openstreetmap.org/search",
+  {
+    params: {
+      q: `cinema`,
+      format: "json",
+      limit: 20,
+      addressdetails: 1,
+      extratags: 1,
+      viewbox: `${fLon - 0.15},${fLat + 0.15},${fLon + 0.15},${fLat - 0.15}`,
+      bounded: 1,
+    },
+    headers: { "User-Agent": "quickshow-app" },
+  }
+);
+
+    const elements = nominatimRes.data;
+
+    if (!elements.length) {
+      return res.status(404).json({ error: "No theaters found nearby" });
+    }
+
+    const theaters = elements.map((el) => {
+      const elLat = parseFloat(el.lat);
+      const elLon = parseFloat(el.lon);
+
+      // Calculate distance in km
+      const toRad = (v) => (v * Math.PI) / 180;
+      const R = 6371;
+      const dLat = toRad(elLat - parseFloat(finalLat));
+      const dLon = toRad(elLon - parseFloat(finalLon));
+      const a =
+        Math.sin(dLat / 2) ** 2 +
+        Math.cos(toRad(parseFloat(finalLat))) *
+        Math.cos(toRad(elLat)) *
+        Math.sin(dLon / 2) ** 2;
+      const distance = (R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a))).toFixed(1);
+
       return {
-        cinema_id: venue.id,
-        cinema_name: venue.name,
-        address: venue.location.address,
-        city: venue.location.city,
-        state: venue.location.state,
-        postcode: venue.location.postalCode,
-        distance: (venue.location.distance / 1609.34).toFixed(1), // Convert meters to miles
-        image: imageUrl,
-        lat: venue.location.lat,
-        lon: venue.location.lng,
-        rating: venue.rating // Foursquare rating if available
+        cinema_id: String(el.place_id),
+        cinema_name: el.display_name.split(",")[0],
+        address: el.display_name || "Address not available",
+        city: el.address?.city || el.address?.town || city || "Nearby",
+        state: el.address?.state || "",
+        distance,
+        image: null,
+        lat: elLat,
+        lon: elLon,
+        rating: "N/A",
+        website: el.extratags?.website || null,
+        phone: el.extratags?.phone || null,
       };
     });
 
-    res.status(200).json({ cinemas: theaters });
+    // Sort by distance
+    theaters.sort((a, b) => parseFloat(a.distance) - parseFloat(b.distance));
 
-  } catch (error) {
-    console.error('FOURSQUARE API Error:', error.message, error.response?.data);
-    res.status(500).json({
-      error: 'Failed to fetch theater data',
-      details: error.response?.data || error.message
+    return res.json(theaters);
+
+  } catch (err) {
+    console.error("THEATER API ERROR:", err.response?.data || err.message);
+    return res.status(500).json({
+      error: "Failed to fetch theaters",
+      details: err.response?.data || err.message,
     });
   }
 };

@@ -5,4 +5,5 @@ const theaterRouter = express.Router();
 
 theaterRouter.get('/nearby',theatersNearby)
 
+
 export default theaterRouter;

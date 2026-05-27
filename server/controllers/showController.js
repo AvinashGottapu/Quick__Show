@@ -23,6 +23,52 @@ export const getNowPlayingMovies = async (req, res) => {
    }
 }
 
+export const getNowPlayingByCity = async (req, res) => {
+  try {
+    const { city } = req.params;
+
+    if (!city) {
+      return res.status(400).json({ error: "City is required" });
+    }
+
+    const response = await axios.get(
+      "https://api.themoviedb.org/3/movie/now_playing",
+      {
+        params: {
+          region: "IN",
+          language: "en-IN",
+          page: 1,
+        },
+        headers: {
+          Authorization: `Bearer ${process.env.TMDB_API_KEY}`,
+          accept: "application/json",
+        },
+      }
+    );
+
+    const movies = response.data.results.slice(0, 4).map((m) => ({
+      id: m.id,
+      title: m.title,
+      poster: m.poster_path
+        ? `https://image.tmdb.org/t/p/w500${m.poster_path}`
+        : null,
+      rating: m.vote_average ? Number(m.vote_average.toFixed(1)) : 0,
+      release_date: m.release_date,
+      overview: m.overview,
+      bookUrl: `https://in.bookmyshow.com/explore/movies-${city.toLowerCase()}`,
+    }));
+
+    return res.json(movies);
+  } catch (err) {
+    console.error("TMDB ERROR:", err.response?.data || err.message);
+
+    return res.status(500).json({
+      error: "Failed to fetch movies",
+      details: err.response?.data || err.message,
+    });
+  }
+};
+
 // API TO GET UPCOMING MOVIES FROM TMDB API
 // API TO GET UPCOMING MOVIES FROM TMDB API (Modified to use Discover for better filtering)
 export const getUpcomingMovies = async (req, res) => {
